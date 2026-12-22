@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cash-Flow | Salary &amp; Expense Tracker</title>
+  <meta name="description" content="Track your monthly salary, manage expenses, visualize spending vs remaining balance, and export PDF reports." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23ffffff' font-family='sans-serif' font-size='34' font-weight='700'%3E%E2%82%B9%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="brand-group">
+        <div class="brand-mark" aria-hidden="true">₹</div>
+        <div>
+          <h1 class="app-title">Cash-Flow</h1>
+          <p class="app-subtitle">Salary &amp; Expense Tracker</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="currency-control">
+          <div class="currency-toggle" role="group" aria-label="Display currency">
+            <button
+              type="button"
+              id="btn-currency-inr"
+              class="currency-btn active"
+              aria-pressed="true"
+            >
+              INR (₹)
+            </button>
+            <button
+              type="button"
+              id="btn-currency-usd"
+              class="currency-btn"
+              aria-pressed="false"
+            >
+              USD ($)
+            </button>
+          </div>
+          <span id="currency-status" class="currency-status" aria-live="polite">
+            Base currency: INR
+          </span>
+        </div>
+
+        <button type="button" id="btn-download-pdf" class="btn btn-secondary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+          <span>Download Report</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Critical Low-Balance Alert Banner (<10% of Total Salary) -->
+    <div
+      id="threshold-alert-banner"
+      class="alert-banner hidden"
+      role="alert"
+      aria-live="assertive"
+    >
+      <svg class="alert-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+        <line x1="12" y1="9" x2="12" y2="13" />
+        <line x1="12" y1="17" x2="12.01" y2="17" />
+      </svg>
+      <div class="alert-content">
+        <strong>Critical Balance Alert:</strong>
+        <span id="threshold-alert-text">Your remaining balance has fallen below 10% of your total salary.</span>
+      </div>
+    </div>
+
+    <!-- Summary KPI Strip -->
+    <section class="kpi-grid" aria-label="Financial summary">
+      <article class="kpi-card">
+        <span class="kpi-label">Total Salary</span>
+        <strong id="display-salary" class="kpi-value mono">₹0.00</strong>
+      </article>
+
+      <article class="kpi-card">
+        <span class="kpi-label">Total Expenses</span>
+        <strong id="display-expenses" class="kpi-value kpi-expense mono">₹0.00</strong>
+      </article>
+
+      <article class="kpi-card" id="card-balance">
+        <span class="kpi-label">Remaining Balance</span>
+        <strong id="display-balance" class="kpi-value kpi-balance mono">₹0.00</strong>
+      </article>
+    </section>
+
+    <!-- Main Workspace -->
+    <main class="workspace-grid">
+      <!-- Left Column: Forms + Expense List -->
+      <div class="left-column">
+        <!-- Salary Form -->
+        <section class="panel" aria-labelledby="salary-heading">
+          <h2 id="salary-heading" class="panel-title">Monthly Salary</h2>
+          <form id="salary-form" novalidate>
+            <div class="form-row-inline">
+              <div class="field-group">
+                <label for="salary-input" class="field-label">Total Salary (INR)</label>
+                <input
+                  type="number"
+                  id="salary-input"
+                  name="salary"
+                  class="field-input mono"
+                  placeholder="e.g. 85000"
+                  step="0.01"
+                  min="0"
+                  aria-describedby="salary-error"
+                  required
+                />
+                <p id="salary-error" class="field-error" role="alert" aria-live="polite"></p>
+              </div>
+              <button type="submit" id="btn-set-salary" class="btn btn-primary">
+                Set Salary
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Expense Form -->
+        <section class="panel" aria-labelledby="expense-form-heading">
+          <h2 id="expense-form-heading" class="panel-title">Add Expense</h2>
+          <form id="expense-form" novalidate>
+            <div class="expense-fields-grid">
+              <div class="field-group">
+                <label for="expense-name" class="field-label">Expense Name</label>
+                <input
+                  type="text"
+                  id="expense-name"
+                  name="expenseName"
+                  class="field-input"
+                  placeholder="e.g. House Rent"
+                  maxlength="80"
+                  aria-describedby="expense-name-error"
+                  required
+                />
+                <p id="expense-name-error" class="field-error" role="alert" aria-live="polite"></p>
+              </div>
+
+              <div class="field-group">
+                <label for="expense-amount" class="field-label">Amount (INR)</label>
+                <input
+                  type="number"
+                  id="expense-amount"
+                  name="expenseAmount"
+                  class="field-input mono"
+                  placeholder="e.g. 15000"
+                  step="0.01"
+                  min="0"
+                  aria-describedby="expense-amount-error"
+                  required
+                />
+                <p id="expense-amount-error" class="field-error" role="alert" aria-live="polite"></p>
+              </div>
+            </div>
+
+            <button type="submit" id="btn-add-expense" class="btn btn-primary btn-full">
+              Add Expense
+            </button>
+          </form>
+        </section>
+
+        <!-- Expense List -->
+        <section class="panel" aria-labelledby="expense-list-heading">
+          <div class="panel-header-row">
+            <h2 id="expense-list-heading" class="panel-title">Expenses</h2>
+            <span id="expense-count" class="count-badge">0 items</span>
+          </div>
+
+          <p id="empty-expenses-state" class="empty-state">
+            No expenses added yet. Add your first expense above to start tracking.
+          </p>
+
+          <ul id="expense-list" class="expense-list" aria-label="Expense items"></ul>
+        </section>
+      </div>
+
+      <!-- Right Column: Pie Chart -->
+      <aside class="right-column">
+        <section class="panel chart-panel" aria-labelledby="chart-heading">
+          <div class="panel-header-row">
+            <h2 id="chart-heading" class="panel-title">Balance vs Expenses</h2>
+            <span class="chart-subtitle">Live Breakdown</span>
+          </div>
+
+          <div class="chart-container">
+            <canvas id="cashflow-chart" aria-label="Pie chart showing Remaining Balance vs Total Expenses" role="img"></canvas>
+            <div id="chart-empty-state" class="chart-empty-state">
+              <p>Enter your total salary or add expenses to view the breakdown chart.</p>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <!-- CDN Dependencies -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+
+  <!-- Application Scripts -->
+  <script src="js/cashflow-core.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
