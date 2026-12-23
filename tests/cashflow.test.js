@@ -204,7 +204,7 @@ describe("Cash-Flow Core Logic (TDD)", () => {
 
       const result = await fetchInrToUsdRate(mockFetch);
       expect(mockFetch).toHaveBeenCalledWith(
-        "https://api.frankfurter.app/latest?from=INR&to=USD",
+        "https://api.frankfurter.dev/v1/latest?from=INR&to=USD",
         expect.objectContaining({ signal: expect.any(Object) })
       );
       expect(result).toEqual({
@@ -223,6 +223,16 @@ describe("Cash-Flow Core Logic (TDD)", () => {
       const result = await fetchInrToUsdRate(mockFetch);
       expect(result.ok).toBe(false);
       expect(result.error).toMatch(/503/);
+    });
+
+    it("handles request timeouts gracefully", async () => {
+      const abortErr = new Error("Aborted");
+      abortErr.name = "AbortError";
+      const timeoutFetch = vi.fn().mockRejectedValue(abortErr);
+
+      const result = await fetchInrToUsdRate(timeoutFetch);
+      expect(result.ok).toBe(false);
+      expect(result.error).toContain("timed out");
     });
 
     it("handles network failures and invalid payloads gracefully", async () => {

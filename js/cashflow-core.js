@@ -2,7 +2,7 @@
   "use strict";
 
   const STORAGE_KEY = "cashflow_tracker_state_v1";
-  const FRANKFURTER_URL = "https://api.frankfurter.app/latest?from=INR&to=USD";
+  const FRANKFURTER_URL = "https://api.frankfurter.dev/v1/latest?from=INR&to=USD";
 
   function roundCurrency(value) {
     return Math.round((Number(value) + Number.EPSILON) * 100) / 100;
